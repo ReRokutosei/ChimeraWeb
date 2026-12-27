@@ -1,3 +1,5 @@
+import { SPLIT_DEFAULT_COLS, SPLIT_DEFAULT_ROWS } from './split-config';
+
 export interface ImageInfo {
   id: string;
   name: string;
@@ -6,7 +8,6 @@ export interface ImageInfo {
   height: number;
 }
 
-export type CutPreset = 'grid2' | 'grid3' | 'x3' | 'x4';
 export type OutputFormat = 'png' | 'jpeg' | 'webp';
 
 export interface SplitCell {
@@ -16,7 +17,6 @@ export interface SplitCell {
 
 export interface SplitImageResult {
   imageName: string;
-  preset: CutPreset;
   format: OutputFormat;
   rows: number;
   cols: number;
@@ -30,7 +30,8 @@ class AppState {
 
   view: 'main' | 'result' = 'main';
   isCutMode = false;
-  cutPreset: CutPreset = 'x4';
+  cutRows = SPLIT_DEFAULT_ROWS;
+  cutCols = SPLIT_DEFAULT_COLS;
   images: ImageInfo[] = [];
   currentImageIndex = 0;
 
@@ -49,8 +50,6 @@ class AppState {
   spacingColor = '#000000';
   outputFormat: OutputFormat = 'png';
   outputQuality = 90;
-  defaultSaveDir = '';
-  alwaysPromptSave = true;
 
   on(key: string, fn: Listener): void {
     let set = this._listeners.get(key);

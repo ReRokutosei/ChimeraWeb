@@ -2,20 +2,25 @@ import { state, type SplitImageResult } from '../state';
 import {
   loadSettings, saveStitchMode, saveWidthScale, saveOverlayMode,
   saveOverlayArea, saveImageSpacing, saveSpacingColor,
-  saveCutPreset, saveOutputFormat, saveOutputQuality,
-  saveDefaultSaveDir, saveAlwaysPromptSave,
+  saveCutConfig, saveOutputFormat, saveOutputQuality,
   getTheme, saveTheme, applyThemeDOM, type Theme
 } from '../storage';
-import { open } from '@tauri-apps/plugin-dialog';
 import { loadImages } from '../components/FileDrop';
 import { renderImageStrip } from '../components/ImageStrip';
 import { renderColorPicker } from '../components/ColorPicker';
 import { renderSegmentedControl } from '../components/SegmentedBtn';
-import { estimateStitchDimensions, stitchImages } from '../engine/stitch';
+import { estimateStitchDimensions, isHighMemoryRisk, stitchImages } from '../engine/stitch';
 import { splitGrid } from '../engine/split';
 import { closeImageBitmaps } from '../engine/bitmap';
+import {
+  SPLIT_MAX_DIMENSION,
+  SPLIT_MIN_DIMENSION,
+  getSplitTotalSlices,
+  isSeamlessHorizontalSplit,
+  isSplitConfigValid,
+  isSplitLargeBatch,
+} from '../split-config';
 import { t, getLocale, setLocale, type Locale } from '../i18n';
-import { isDesktop } from '../env';
 import { getEncodingOptions } from '../output';
 
 const CIRCLE_COLORS = ['#FF6496', '#FABE00', '#E60046', '#006EBE'];
@@ -332,43 +337,209 @@ function renderStitchParams(): HTMLElement {
   return card;
 }
 
+function createMiniSplitPreviewSvg(rows: number, cols: number): SVGSVGElement {
+  const ns = 'http://www.w3.org/2000/svg';
+  const width = cols > rows ? 48 : rows > cols ? 32 : 40;
+  const height = cols > rows ? 32 : rows > cols ? 48 : 40;
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+  svg.setAttribute('width', String(width));
+  svg.setAttribute('height', String(height));
+  svg.setAttribute('aria-hidden', 'true');
+  svg.classList.add('split-mini-preview');
+
+  const rect = document.createElementNS(ns, 'rect');
+  rect.setAttribute('x', '1');
+  rect.setAttribute('y', '1');
+  rect.setAttribute('width', String(width - 2));
+  rect.setAttribute('height', String(height - 2));
+  rect.setAttribute('rx', '4');
+  rect.classList.add('split-mini-rect');
+  svg.appendChild(rect);
+
+  const innerW = width - 2;
+  const innerH = height - 2;
+  for (let c = 1; c < cols; c++) {
+    const line = document.createElementNS(ns, 'line');
+    const x = 1 + (innerW * c) / cols;
+    line.setAttribute('x1', x.toFixed(2));
+    line.setAttribute('y1', '1');
+    line.setAttribute('x2', x.toFixed(2));
+    line.setAttribute('y2', String(height - 1));
+    line.classList.add('split-mini-line');
+    svg.appendChild(line);
+  }
+  for (let r = 1; r < rows; r++) {
+    const line = document.createElementNS(ns, 'line');
+    const y = 1 + (innerH * r) / rows;
+    line.setAttribute('x1', '1');
+    line.setAttribute('y1', y.toFixed(2));
+    line.setAttribute('x2', String(width - 1));
+    line.setAttribute('y2', y.toFixed(2));
+    line.classList.add('split-mini-line');
+    svg.appendChild(line);
+  }
+  return svg;
+}
+
 function renderCutParams(): HTMLElement {
   const card = document.createElement('div');
   card.className = 'params-card';
   card.id = 'cut-params';
 
-  const row = document.createElement('div');
-  row.className = 'param-row';
-  row.appendChild(createLabel(t('cut_preset_label')));
+  // Summary row with mini grid preview
+  const summaryRow = document.createElement('div');
+  summaryRow.className = 'split-summary-row';
+  const previewSlot = document.createElement('div');
+  previewSlot.className = 'split-mini-slot';
+  const summaryTextWrap = document.createElement('div');
+  summaryTextWrap.className = 'split-summary-text-wrap';
+  const summaryText = document.createElement('div');
+  summaryText.className = 'split-summary-text';
+  const batchHint = document.createElement('div');
+  batchHint.className = 'split-batch-hint hidden';
+  batchHint.textContent = t('split_large_batch_hint');
+  summaryTextWrap.appendChild(summaryText);
+  summaryTextWrap.appendChild(batchHint);
+  summaryRow.appendChild(previewSlot);
+  summaryRow.appendChild(summaryTextWrap);
+  card.appendChild(summaryRow);
+
+  // Quick preset chips
+  const presetRow = document.createElement('div');
+  presetRow.className = 'split-preset-row';
+  const quickPresets = [
+    { label: '2×2', rows: 2, cols: 2 },
+    { label: '3×3', rows: 3, cols: 3 },
+    { label: '1×3', rows: 1, cols: 3 },
+    { label: '1×4', rows: 1, cols: 4 },
+  ];
+  const presetButtons = quickPresets.map(preset => {
+    const btn = document.createElement('button');
+    btn.className = 'split-preset-chip';
+    btn.textContent = preset.label;
+    btn.type = 'button';
+    btn.addEventListener('click', () => {
+      saveCutConfig({ rows: preset.rows, cols: preset.cols });
+    });
+    presetRow.appendChild(btn);
+    return { btn, preset };
+  });
+  card.appendChild(presetRow);
+
+  const createAxisControl = (
+    labelText: string,
+    getVal: () => number,
+    setVal: (next: number) => void
+  ): { el: HTMLElement; sync: () => void } => {
+    const wrap = document.createElement('div');
+    wrap.className = 'split-axis-group';
+
+    const head = document.createElement('div');
+    head.className = 'split-axis-head';
+    head.appendChild(createLabel(labelText));
+    const valueBadge = document.createElement('span');
+    valueBadge.className = 'split-axis-value';
+    head.appendChild(valueBadge);
+    wrap.appendChild(head);
+
+    const ctrlRow = document.createElement('div');
+    ctrlRow.className = 'split-axis-row';
+
+    const slider = document.createElement('input');
+    slider.type = 'range';
+    slider.className = 'split-slider';
+    slider.min = String(SPLIT_MIN_DIMENSION);
+    slider.max = String(SPLIT_MAX_DIMENSION);
+    slider.step = '1';
+    slider.setAttribute('aria-label', labelText);
+    slider.addEventListener('input', () => setVal(Number(slider.value)));
+
+    const decBtn = document.createElement('button');
+    decBtn.type = 'button';
+    decBtn.className = 'split-step-btn';
+    decBtn.textContent = '‹';
+    decBtn.title = t('split_decrease');
+    decBtn.setAttribute('aria-label', `${labelText} -1`);
+    decBtn.addEventListener('click', () => {
+      const cur = getVal();
+      if (cur > SPLIT_MIN_DIMENSION) setVal(cur - 1);
+    });
+
+    const incBtn = document.createElement('button');
+    incBtn.type = 'button';
+    incBtn.className = 'split-step-btn';
+    incBtn.textContent = '›';
+    incBtn.title = t('split_increase');
+    incBtn.setAttribute('aria-label', `${labelText} +1`);
+    incBtn.addEventListener('click', () => {
+      const cur = getVal();
+      if (cur < SPLIT_MAX_DIMENSION) setVal(cur + 1);
+    });
+
+    ctrlRow.appendChild(slider);
+    ctrlRow.appendChild(decBtn);
+    ctrlRow.appendChild(incBtn);
+    wrap.appendChild(ctrlRow);
+
+    const sync = (): void => {
+      const val = getVal();
+      slider.value = String(val);
+      valueBadge.textContent = String(val);
+      decBtn.disabled = val <= SPLIT_MIN_DIMENSION;
+      incBtn.disabled = val >= SPLIT_MAX_DIMENSION;
+    };
+    return { el: wrap, sync };
+  };
+
+  const colsCtrl = createAxisControl(
+    t('split_cols'),
+    () => state.cutCols,
+    next => saveCutConfig({ rows: state.cutRows, cols: next })
+  );
+  const rowsCtrl = createAxisControl(
+    t('split_rows'),
+    () => state.cutRows,
+    next => saveCutConfig({ rows: next, cols: state.cutCols })
+  );
+  card.appendChild(colsCtrl.el);
+  card.appendChild(rowsCtrl.el);
 
   const hint = document.createElement('div');
   hint.className = 'param-hint';
-  hint.style.cssText = 'font-size: 12px; color: var(--text-secondary); margin-top: 8px; line-height: 1.4;';
+  hint.style.cssText = 'font-size: 12px; color: var(--text-secondary); line-height: 1.4;';
+  card.appendChild(hint);
 
-  const updateHint = (preset: typeof state.cutPreset) => {
-    hint.textContent = (preset === 'x3' || preset === 'x4')
+  const syncAll = (): void => {
+    const config = { rows: state.cutRows, cols: state.cutCols };
+    const valid = isSplitConfigValid(config);
+    const largeBatch = isSplitLargeBatch(config);
+    previewSlot.innerHTML = '';
+    previewSlot.appendChild(createMiniSplitPreviewSvg(config.rows, config.cols));
+    summaryText.textContent = valid
+      ? t('split_summary', {
+          total: getSplitTotalSlices(config),
+          rows: config.rows,
+          cols: config.cols,
+        })
+      : t('split_invalid_one_by_one');
+    summaryText.classList.toggle('is-warning', !valid || largeBatch);
+    batchHint.classList.toggle('hidden', !largeBatch);
+    hint.textContent = isSeamlessHorizontalSplit(config)
       ? t('cut_hint_x')
       : t('cut_hint_grid');
+    colsCtrl.sync();
+    rowsCtrl.sync();
+    presetButtons.forEach(({ btn, preset }) => {
+      btn.classList.toggle(
+        'active',
+        preset.rows === config.rows && preset.cols === config.cols
+      );
+    });
   };
 
-  updateHint(state.cutPreset);
-
-  const gridCtrl = renderSegmentedControl(
-    [
-      { label: t('grid_2x2'), value: 'grid2' },
-      { label: t('grid_3x3'), value: 'grid3' },
-      { label: t('preset_x3'), value: 'x3' },
-      { label: t('preset_x4'), value: 'x4' }
-    ],
-    state.cutPreset,
-    val => {
-      saveCutPreset(val as typeof state.cutPreset);
-      updateHint(val as typeof state.cutPreset);
-    }
-  );
-  row.appendChild(gridCtrl);
-  card.appendChild(row);
-  card.appendChild(hint);
+  state.on('cutConfig', syncAll);
+  syncAll();
 
   return card;
 }
@@ -414,74 +585,10 @@ function renderOutputParams(): HTMLElement {
   return card;
 }
 
-function renderExportParams(): HTMLElement {
-  const card = document.createElement('div');
-  card.className = 'params-card';
-  card.id = 'export-params';
-
-  const title = document.createElement('div');
-  title.style.cssText = 'font-size: 13px; font-weight: bold; margin-bottom: 8px; color: var(--text-secondary);';
-  title.textContent = t('export_settings');
-  card.appendChild(title);
-
-  const dirRow = document.createElement('div');
-  dirRow.className = 'param-row';
-  dirRow.style.alignItems = 'center';
-  dirRow.appendChild(createLabel(t('default_dir')));
-
-  const dirDisplay = document.createElement('div');
-  dirDisplay.style.cssText = 'flex:1; font-size:12px; color:var(--text-secondary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-right:8px; text-align:right;';
-  dirDisplay.textContent = state.defaultSaveDir || '--';
-  dirDisplay.title = state.defaultSaveDir;
-  dirRow.appendChild(dirDisplay);
-
-  const dirBtn = document.createElement('button');
-  dirBtn.className = 'segmented-btn';
-  dirBtn.style.padding = '4px 8px';
-  dirBtn.textContent = t('select_dir');
-  dirBtn.addEventListener('click', async () => {
-    try {
-      const selected = await open({
-        directory: true,
-        multiple: false,
-        defaultPath: state.defaultSaveDir || undefined,
-      });
-      if (selected && typeof selected === 'string') {
-        saveDefaultSaveDir(selected);
-      }
-    } catch (e) {
-      console.error(e);
-    }
-  });
-  dirRow.appendChild(dirBtn);
-  card.appendChild(dirRow);
-
-  state.on('exportSettings', () => {
-    dirDisplay.textContent = state.defaultSaveDir || '--';
-    dirDisplay.title = state.defaultSaveDir;
-  });
-
-  const promptRow = document.createElement('div');
-  promptRow.className = 'param-row';
-  promptRow.style.justifyContent = 'space-between';
-  promptRow.appendChild(createLabel(t('always_prompt')));
-
-  const promptInput = document.createElement('input');
-  promptInput.type = 'checkbox';
-  promptInput.checked = state.alwaysPromptSave;
-  promptInput.style.cursor = 'pointer';
-  promptInput.addEventListener('change', () => {
-    saveAlwaysPromptSave(promptInput.checked);
-  });
-  promptRow.appendChild(promptInput);
-  card.appendChild(promptRow);
-
-  return card;
-}
-
 function renderOutputEstimate(): HTMLElement {
   const card = document.createElement('div');
   card.className = 'params-card output-estimate';
+  card.setAttribute('role', 'status');
 
   const label = document.createElement('span');
   label.className = 'param-label';
@@ -489,8 +596,14 @@ function renderOutputEstimate(): HTMLElement {
 
   const value = document.createElement('strong');
   value.className = 'output-estimate-value';
+
+  const riskHint = document.createElement('span');
+  riskHint.className = 'output-estimate-risk hidden';
+  riskHint.textContent = t('high_memory_risk');
+
   card.appendChild(label);
   card.appendChild(value);
+  card.appendChild(riskHint);
 
   const update = (): void => {
     const estimate = estimateStitchDimensions(state.images, {
@@ -503,7 +616,19 @@ function renderOutputEstimate(): HTMLElement {
     });
     card.classList.toggle('hidden', state.isCutMode || estimate === null);
     if (estimate) {
-      value.textContent = `${estimate.width.toLocaleString()} × ${estimate.height.toLocaleString()} · ${t('total_pixels', { pixels: estimate.pixels.toLocaleString() })}`;
+      const risky = isHighMemoryRisk(estimate.width, estimate.height);
+      const dimsText = `${estimate.width.toLocaleString()} × ${estimate.height.toLocaleString()} · ${t('total_pixels', { pixels: estimate.pixels.toLocaleString() })}`;
+      value.textContent = dimsText;
+      card.classList.toggle('is-risky', risky);
+      riskHint.classList.toggle('hidden', !risky);
+      card.setAttribute(
+        'aria-label',
+        risky ? `${t('estimated_output')}: ${dimsText}, ${t('high_memory_risk')}` : `${t('estimated_output')}: ${dimsText}`
+      );
+    } else {
+      card.classList.remove('is-risky');
+      riskHint.classList.add('hidden');
+      card.removeAttribute('aria-label');
     }
   };
 
@@ -549,13 +674,17 @@ function renderActionBar(onStart: () => void): HTMLElement {
   startBtn.className = 'action-btn';
 
   function updateStartBtn(): void {
-    const disabled = !state.isCutMode && state.images.length <= 1;
+    const invalidCut = !isSplitConfigValid({ rows: state.cutRows, cols: state.cutCols });
+    const disabled = state.isCutMode
+      ? state.images.length === 0 || invalidCut
+      : state.images.length <= 1;
     startBtn.textContent = state.isCutMode ? t('start_cut') : t('start_stitch');
     startBtn.classList.toggle('disabled', disabled);
     (startBtn as HTMLButtonElement).disabled = disabled;
   }
   state.on('mode', updateStartBtn);
   state.on('images', updateStartBtn);
+  state.on('cutConfig', updateStartBtn);
   updateStartBtn();
 
   startBtn.addEventListener('click', onStart);
@@ -638,9 +767,6 @@ export function renderMainView(container: HTMLElement): void {
 
     paramsScroll.appendChild(renderOutputParams());
     paramsScroll.appendChild(renderOutputEstimate());
-    if (isDesktop()) {
-      paramsScroll.appendChild(renderExportParams());
-    }
     rightPanel.appendChild(paramsScroll);
 
     mainContent.appendChild(leftPanel);
@@ -648,11 +774,16 @@ export function renderMainView(container: HTMLElement): void {
 
     const actionBar = renderActionBar(async () => {
       if (state.images.length === 0) return;
-      if (!state.isCutMode && state.images.length <= 1) return;
+      if (state.isCutMode) {
+        if (!isSplitConfigValid({ rows: state.cutRows, cols: state.cutCols })) return;
+      } else if (state.images.length <= 1) {
+        return;
+      }
 
       const hide = showLoading();
       try {
         if (state.isCutMode) {
+          const splitConfig = { rows: state.cutRows, cols: state.cutCols };
           const results: SplitImageResult[] = [];
           for (const info of state.images) {
             const blob = await (await fetch(info.src)).blob();
@@ -660,13 +791,12 @@ export function renderMainView(container: HTMLElement): void {
             try {
               const { rows, cols, cells } = await splitGrid(
                 bitmap,
-                state.cutPreset,
+                splitConfig,
                 state.outputFormat,
                 state.outputQuality
               );
               results.push({
                 imageName: info.name,
-                preset: state.cutPreset,
                 format: state.outputFormat,
                 rows,
                 cols,

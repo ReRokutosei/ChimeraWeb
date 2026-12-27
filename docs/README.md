@@ -7,7 +7,7 @@
 
 **English | [中文](README_CN.md) | [日本語](README_JA.md) | [한국어](README_KO.md)**
 
-A lightweight desktop image stitching and cutting tool, all processing stays local.
+A lightweight browser-based image stitching and cutting tool, all processing stays local.
 
 </div>
 
@@ -21,7 +21,7 @@ A lightweight desktop image stitching and cutting tool, all processing stays loc
 ## Features
 
 - **Stitch**: Combine multiple images vertically or horizontally, with configurable gap, fill color, and overlay mode.
-- **Cut**: Split a single image into a 2×2 or 3×3 grid, or 1×3 and 1×4 panoramic equal slices (with single export & ZIP batch download).
+- **Cut**: Split an image into any `1..20 × 1..20` grid (with quick `2×2`, `3×3`, `1×3`, `1×4` presets, seamless preview for single-row splits, and single export / ZIP batch download).
 - **Scale**: Choose between min-width, no scale, or max-width alignment.
 - **Formats**: Input/output support for JPEG, PNG, and WebP. Adjustable quality for JPEG/WebP.
 - **Drag & drop**: Drop images directly onto the workspace or click to browse.
@@ -44,15 +44,11 @@ A lightweight desktop image stitching and cutting tool, all processing stays loc
 | UI | HTML + CSS + TypeScript |
 | Build | Vite |
 | Image processing | Canvas API + `createImageBitmap` + `OffscreenCanvas` |
-| Desktop wrapper | Tauri v2 (optional, Rust backend) |
 | Storage | localStorage (settings) |
 
 ## Requirements
 
 - **Chrome** Version 147 or higher. Other browsers not tested.
-- **OS**: Windows 10 or later (x86_64)
-- **Runtime**: WebView2 (pre-installed on Windows 10+)
-- **Storage**: ~10 MB disk space for the app
 
 ## Getting Started
 
@@ -65,12 +61,6 @@ npm run dev        # → http://localhost:19234
 
 ```bash
 npm run build      # → dist/
-```
-
-### Build desktop installer (requires Rust)
-
-```bash
-npm run tauri build  # → src-tauri/target/release/bundle/nsis/
 ```
 
 ## Legal & Privacy

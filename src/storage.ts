@@ -1,4 +1,12 @@
 import { state } from './state';
+import {
+  SPLIT_DEFAULT_COLS,
+  SPLIT_DEFAULT_ROWS,
+  SPLIT_MAX_DIMENSION,
+  SPLIT_MIN_DIMENSION,
+  clampSplitDimension,
+  type SplitConfig,
+} from './split-config';
 
 function getStored(key: string): unknown {
   const v = localStorage.getItem(key);
@@ -43,11 +51,10 @@ export function loadSettings(): void {
   state.overlayMode = readEnum('overlay_mode', ['DISABLED', 'ENABLED'], 'DISABLED');
   state.imageSpacing = readInteger('image_spacing', 0, 0, 200);
   state.spacingColor = readColor('spacing_color', '#000000');
-  state.cutPreset = readEnum('cut_preset', ['grid2', 'grid3', 'x3', 'x4'], 'x4');
+  state.cutRows = readInteger('cut_rows', SPLIT_DEFAULT_ROWS, SPLIT_MIN_DIMENSION, SPLIT_MAX_DIMENSION);
+  state.cutCols = readInteger('cut_cols', SPLIT_DEFAULT_COLS, SPLIT_MIN_DIMENSION, SPLIT_MAX_DIMENSION);
   state.outputFormat = readEnum('output_format', ['png', 'jpeg', 'webp'], 'png');
   state.outputQuality = readInteger('output_quality', 90, 1, 100);
-  state.defaultSaveDir = readString('default_save_dir', '');
-  state.alwaysPromptSave = readBoolean('always_prompt_save', true);
 }
 
 export function saveStitchMode(v: typeof state.stitchMode): void {
@@ -68,20 +75,20 @@ export function saveImageSpacing(v: number): void {
 export function saveSpacingColor(v: string): void {
   state.spacingColor = v; set('spacing_color', v); state.notify('spacingColor');
 }
-export function saveCutPreset(v: typeof state.cutPreset): void {
-  state.cutPreset = v; set('cut_preset', v); state.notify('cutPreset');
+export function saveCutConfig(config: SplitConfig): void {
+  const rows = clampSplitDimension(config.rows);
+  const cols = clampSplitDimension(config.cols);
+  state.cutRows = rows;
+  state.cutCols = cols;
+  set('cut_rows', rows);
+  set('cut_cols', cols);
+  state.notify('cutConfig');
 }
 export function saveOutputFormat(v: typeof state.outputFormat): void {
   state.outputFormat = v; set('output_format', v);
 }
 export function saveOutputQuality(v: number): void {
   state.outputQuality = v; set('output_quality', v);
-}
-export function saveDefaultSaveDir(v: string): void {
-  state.defaultSaveDir = v; set('default_save_dir', v); state.notify('exportSettings');
-}
-export function saveAlwaysPromptSave(v: boolean): void {
-  state.alwaysPromptSave = v; set('always_prompt_save', v);
 }
 
 export type Theme = 'light' | 'dark' | 'auto';

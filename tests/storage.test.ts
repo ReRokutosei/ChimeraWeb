@@ -41,7 +41,6 @@ describe('stored setting validation', () => {
     values.set('output_quality', '999');
     values.set('overlay_area', 'null');
     values.set('spacing_color', '#not-a-color');
-    values.set('always_prompt_save', '"false"');
 
     loadSettings();
 
@@ -49,6 +48,15 @@ describe('stored setting validation', () => {
     expect(state.outputQuality).toBe(100);
     expect(state.overlayArea).toBe(10);
     expect(state.spacingColor).toBe('#000000');
-    expect(state.alwaysPromptSave).toBe(true);
+    expect(state.cutRows).toBe(1);
+    expect(state.cutCols).toBe(4);
+  });
+
+  it('clamps stored cut_rows and cut_cols to 1..20', () => {
+    values.set('cut_rows', '0');
+    values.set('cut_cols', '25');
+    loadSettings();
+    expect(state.cutRows).toBe(1);
+    expect(state.cutCols).toBe(20);
   });
 });

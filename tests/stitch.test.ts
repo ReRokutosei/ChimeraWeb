@@ -1,5 +1,5 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
-import { estimateStitchDimensions, getScaledDimensions, stitchImages } from '../src/engine/stitch';
+import { estimateStitchDimensions, getScaledDimensions, isHighMemoryRisk, stitchImages } from '../src/engine/stitch';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -135,6 +135,13 @@ describe('stitch engine', () => {
 
       expect(result.height).toBe(100);
       expect(result.canvas.height).toBe(100);
+    });
+
+    it('flags ARGB_8888 output at or above 512 MiB as high memory risk', () => {
+      // 16384 * 8192 = 134,217,728 pixels = 512 MiB in ARGB_8888
+      expect(isHighMemoryRisk(16384, 8192)).toBe(true);
+      expect(isHighMemoryRisk(16383, 8192)).toBe(false);
+      expect(isHighMemoryRisk(0, 1000)).toBe(false);
     });
   });
 });

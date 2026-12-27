@@ -1,4 +1,5 @@
-import type { CutPreset, OutputFormat } from './state';
+import type { OutputFormat } from './state';
+import type { SplitConfig } from './split-config';
 
 const FORMAT_DETAILS: Record<OutputFormat, { mime: string; extension: string }> = {
   png: { mime: 'image/png', extension: 'png' },
@@ -20,7 +21,7 @@ export function getEncodingOptions(
 
 export function getCellFilename(
   imageName: string,
-  preset: CutPreset,
+  split: SplitConfig,
   index: number,
   format: OutputFormat,
   imageOrdinal?: number
@@ -29,7 +30,7 @@ export function getCellFilename(
   const sourceSuffix = imageOrdinal === undefined
     ? ''
     : `_${String(imageOrdinal + 1).padStart(2, '0')}`;
-  const pieceKind = preset === 'x3' || preset === 'x4' ? 'X' : 'grid';
+  const pieceKind = `${split.rows}x${split.cols}`;
   const pieceNumber = String(index + 1).padStart(2, '0');
   const { extension } = getFormatDetails(format);
   return `${baseName}${sourceSuffix}_${pieceKind}_${pieceNumber}.${extension}`;

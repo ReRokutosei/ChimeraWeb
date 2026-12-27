@@ -19,6 +19,17 @@ export interface OutputDimensions {
   pixels: number;
 }
 
+export const HIGH_MEMORY_RISK_BYTES = 512 * 1024 * 1024;
+const ARGB_8888_BYTES_PER_PIXEL = 4;
+const HIGH_MEMORY_RISK_PIXELS = HIGH_MEMORY_RISK_BYTES / ARGB_8888_BYTES_PER_PIXEL;
+
+export function isHighMemoryRisk(width: number, height: number): boolean {
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
+    return false;
+  }
+  return width >= Math.ceil(HIGH_MEMORY_RISK_PIXELS / height);
+}
+
 type ImgSrc = ImageBitmap;
 export type Dims = { img?: ImgSrc; w: number; h: number };
 

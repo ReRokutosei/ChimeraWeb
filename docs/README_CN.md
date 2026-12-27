@@ -7,7 +7,7 @@
 
 **[English](README.md) | 中文 | [日本語](README_JA.md) | [한국어](README_KO.md)**
 
-轻量级桌面图片拼接与切割工具，所有处理均在本地完成
+轻量级浏览器图片拼接与切割工具，所有处理均在本地完成
 
 </div>
 
@@ -21,7 +21,7 @@
 ## 功能
 
 - **拼接**：将多张图片纵向或横向合成为一张，支持间隔像素、填充色和叠加模式
-- **切割**：支持 2×2、3×3 宫格切图以及 1×3、1×4 全景等分切图（支持单张导出与 ZIP 批量打包下载）
+- **切割**：支持任意 `1..20 × 1..20` 宫格自由切图（内置 `2×2`、`3×3`、`1×3`、`1×4` 快捷预设、单行切图无缝预览条，以及单张导出与 ZIP 批量打包下载）
 - **缩放**：可选择最小宽度对齐、不缩放或最大宽度对齐
 - **格式**：输入/输出支持 JPEG、PNG、WebP（JPEG/WebP 可调节输出质量）
 - **拖拽**：将图片直接拖入工作区，或点击选择文件
@@ -44,15 +44,11 @@
 | UI | HTML + CSS + TypeScript |
 | 构建 | Vite |
 | 图片处理 | Canvas API + `createImageBitmap` + `OffscreenCanvas` |
-| 桌面包装 | Tauri v2（可选，Rust 后端） |
 | 存储 | localStorage（设置项） |
 
-## 安装要求
+## 使用要求
 
-- **系统**：Windows 10 或更高版本（x86_64）
 - **Chrome**: 147+，其他浏览器请自行测试
-- **Runtime**：WebView2（Windows 10+ 已预装）
-- **存储**：应用本体约 10 MB
 
 ## 快速开始
 
@@ -65,12 +61,6 @@ npm run dev        # → http://localhost:19234
 
 ```bash
 npm run build      # → dist/
-```
-
-### 构建桌面安装包（需 Rust）
-
-```bash
-npm run tauri build  # → src-tauri/target/release/bundle/nsis/
 ```
 
 ## 法律与隐私

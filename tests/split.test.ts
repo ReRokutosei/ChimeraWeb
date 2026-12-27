@@ -1,27 +1,31 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { computeSegments, getPresetDimensions } from '../src/engine/split';
+import { computeSegments, splitGrid } from '../src/engine/split';
 import { getCellFilename, getEncodingOptions } from '../src/output';
+import {
+  isSeamlessHorizontalSplit,
+  isSplitConfigValid,
+  isSplitLargeBatch,
+} from '../src/split-config';
 
 afterEach(() => {
   vi.unstubAllGlobals();
 });
 
 describe('split engine', () => {
-  describe('getPresetDimensions', () => {
-    it('returns 2x2 for grid2', () => {
-      expect(getPresetDimensions('grid2')).toEqual({ rows: 2, cols: 2 });
+  describe('split config', () => {
+    it('validates minimum 2 slices and flags batches over 20 slices', () => {
+      expect(isSplitConfigValid({ rows: 1, cols: 1 })).toBe(false);
+      expect(isSplitConfigValid({ rows: 1, cols: 2 })).toBe(true);
+      expect(isSplitConfigValid({ rows: 21, cols: 2 })).toBe(false);
+      expect(isSplitLargeBatch({ rows: 4, cols: 5 })).toBe(false);
+      expect(isSplitLargeBatch({ rows: 3, cols: 7 })).toBe(true);
+      expect(isSeamlessHorizontalSplit({ rows: 1, cols: 5 })).toBe(true);
+      expect(isSeamlessHorizontalSplit({ rows: 2, cols: 3 })).toBe(false);
     });
 
-    it('returns 3x3 for grid3', () => {
-      expect(getPresetDimensions('grid3')).toEqual({ rows: 3, cols: 3 });
-    });
-
-    it('returns 1x3 for x3', () => {
-      expect(getPresetDimensions('x3')).toEqual({ rows: 1, cols: 3 });
-    });
-
-    it('returns 1x4 for x4', () => {
-      expect(getPresetDimensions('x4')).toEqual({ rows: 1, cols: 4 });
+    it('rejects invalid 1x1 dimensions in splitGrid', async () => {
+      const mockBitmap = { width: 100, height: 100, close: () => {} } as unknown as ImageBitmap;
+      await expect(splitGrid(mockBitmap, { rows: 1, cols: 1 }, 'png', 90)).rejects.toThrow('1x1');
     });
   });
 
@@ -82,13 +86,15 @@ describe('split engine', () => {
     });
 
     it('uses the actual format and an optional source ordinal in filenames', () => {
-      expect(getCellFilename('photo.jpg', 'grid3', 0, 'jpeg')).toBe('photo_grid_01.jpg');
-      expect(getCellFilename('photo.jpg', 'x4', 2, 'webp', 1)).toBe('photo_02_X_03.webp');
+      expect(getCellFilename('photo.jpg', { rows: 3, cols: 3 }, 0, 'jpeg')).toBe('photo_3x3_01.jpg');
+      expect(getCellFilename('photo.jpg', { rows: 1, cols: 4 }, 2, 'webp', 1)).toBe('photo_02_1x4_03.webp');
+      expect(getCellFilename('photo.jpg', { rows: 1, cols: 5 }, 0, 'png')).toBe('photo_1x5_01.png');
+      expect(getCellFilename('photo.jpg', { rows: 2, cols: 4 }, 3, 'png')).toBe('photo_2x4_04.png');
     });
 
     it('keeps same-named sources unique in a batch', () => {
-      const first = getCellFilename('photo.jpg', 'grid2', 0, 'png', 0);
-      const second = getCellFilename('photo.jpg', 'grid2', 0, 'png', 1);
+      const first = getCellFilename('photo.jpg', { rows: 2, cols: 2 }, 0, 'png', 0);
+      const second = getCellFilename('photo.jpg', { rows: 2, cols: 2 }, 0, 'png', 1);
       expect(first).not.toBe(second);
     });
   });

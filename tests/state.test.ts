@@ -17,13 +17,17 @@ describe('AppState', () => {
     expect(listener).toHaveBeenCalledTimes(2);
   });
 
-  it('can store and switch views and cut presets', () => {
+  it('can store and switch views and cut dimensions', () => {
     state.view = 'main';
-    state.cutPreset = 'x4';
+    state.cutRows = 1;
+    state.cutCols = 4;
     expect(state.view).toBe('main');
-    expect(state.cutPreset).toBe('x4');
+    expect(state.cutRows).toBe(1);
+    expect(state.cutCols).toBe(4);
 
-    state.cutPreset = 'x3';
-    expect(state.cutPreset).toBe('x3');
+    state.cutRows = 2;
+    state.cutCols = 5;
+    expect(state.cutRows).toBe(2);
+    expect(state.cutCols).toBe(5);
   });
 });

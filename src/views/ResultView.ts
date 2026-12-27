@@ -1,22 +1,11 @@
 import { state, type SplitImageResult } from '../state';
 import { t } from '../i18n';
-import { save, open as openDialog } from '@tauri-apps/plugin-dialog';
-import { invoke } from '@tauri-apps/api/core';
-import { isDesktop } from '../env';
 import JSZip from 'jszip';
 import { getCellFilename, getFormatDetails } from '../output';
 import { ObjectUrlRegistry } from '../object-url';
-import { exists } from '@tauri-apps/plugin-fs';
-import { findAvailablePath } from '../native-save';
+import { SPLIT_WARNING_TOTAL_SLICES, isSeamlessHorizontalSplit } from '../split-config';
 
 const previewUrls = new ObjectUrlRegistry();
-
-async function writeBlobUnique(blob: Blob, path: string): Promise<string> {
-  const targetPath = await findAvailablePath(path, candidate => exists(candidate));
-  const arr = new Uint8Array(await blob.arrayBuffer());
-  await invoke('save_file_bypass', { path: targetPath, data: Array.from(arr) });
-  return targetPath;
-}
 
 function downloadBlob(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
@@ -34,7 +23,7 @@ async function downloadZip(results: SplitImageResult[], zipName: string): Promis
     for (const cell of r.cells) {
       const fileName = getCellFilename(
         r.imageName,
-        r.preset,
+        { rows: r.rows, cols: r.cols },
         cell.index,
         r.format,
         includeImageOrdinal ? imageIndex : undefined
@@ -44,35 +33,6 @@ async function downloadZip(results: SplitImageResult[], zipName: string): Promis
   }
   const zipBlob = await zip.generateAsync({ type: 'blob' });
   downloadBlob(zipBlob, zipName);
-}
-
-async function saveBlobNative(blob: Blob, defaultFilename: string): Promise<void> {
-  if (!isDesktop()) {
-    downloadBlob(blob, defaultFilename);
-    return;
-  }
-  try {
-    const ext = defaultFilename.split('.').pop() || '';
-    
-    let targetPath = '';
-    if (!state.alwaysPromptSave && state.defaultSaveDir) {
-      const sep = state.defaultSaveDir.includes('\\') ? '\\' : '/';
-      targetPath = state.defaultSaveDir.endsWith(sep) ? `${state.defaultSaveDir}${defaultFilename}` : `${state.defaultSaveDir}${sep}${defaultFilename}`;
-    } else {
-      const p = await save({
-        defaultPath: state.defaultSaveDir ? `${state.defaultSaveDir}/${defaultFilename}` : defaultFilename,
-        filters: [{ name: 'Image', extensions: [ext] }]
-      });
-      if (p) targetPath = p;
-    }
-
-    if (targetPath) {
-      await writeBlobUnique(blob, targetPath);
-    }
-  } catch (e) {
-    console.error('Failed to save file', e);
-    alert(t('fail') + ': ' + e);
-  }
 }
 
 export function renderResultView(container: HTMLElement): void {
@@ -135,7 +95,7 @@ function renderStitchResult(container: HTMLElement): void {
   const ext = getFormatDetails(state.resultFormat).extension;
   saveBtn.textContent = t('save_as', { fmt: state.resultFormat.toUpperCase() });
   saveBtn.addEventListener('click', () => {
-    saveBlobNative(state.resultBlob!, `chimera_stitch_${Date.now()}.${ext}`);
+    downloadBlob(state.resultBlob!, `chimera_stitch_${Date.now()}.${ext}`);
   });
   actions.appendChild(saveBtn);
   container.appendChild(actions);
@@ -158,8 +118,8 @@ function renderSplitResultUI(container: HTMLElement): void {
   header.textContent = isMulti ? `${current.imageName}  (${idx + 1}/${total})` : current.imageName;
   container.appendChild(header);
 
-  // Seamless ribbon preview for X 3/4 presets
-  if (current.preset === 'x3' || current.preset === 'x4') {
+  // Seamless ribbon preview for horizontal single-row splits (1xN)
+  if (isSeamlessHorizontalSplit({ rows: current.rows, cols: current.cols })) {
     const ribbonCard = document.createElement('div');
     ribbonCard.className = 'seamless-ribbon-card';
 
@@ -170,6 +130,9 @@ function renderSplitResultUI(container: HTMLElement): void {
 
     const ribbonTrack = document.createElement('div');
     ribbonTrack.className = 'seamless-ribbon-track';
+    if (current.cols > 4) {
+      ribbonTrack.classList.add('is-scrollable');
+    }
 
     for (const cell of current.cells) {
       const cellWrap = document.createElement('div');
@@ -230,12 +193,17 @@ function renderSplitResultUI(container: HTMLElement): void {
   saveRow.style.cssText = 'display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap;justify-content:center;';
 
   const baseName = current.imageName.replace(/\.[^.]+$/, '');
+  const confirmLargeSave = (count: number): boolean => {
+    if (count <= SPLIT_WARNING_TOTAL_SLICES) return true;
+    return window.confirm(t('split_confirm_save', { n: count }));
+  };
 
   // ZIP Download button
   const zipBtn = document.createElement('button');
   zipBtn.className = 'download-btn';
   zipBtn.textContent = t('download_zip');
   zipBtn.addEventListener('click', async () => {
+    if (!confirmLargeSave(current.cells.length)) return;
     await downloadZip([current], `${baseName}_split.zip`);
   });
   saveRow.appendChild(zipBtn);
@@ -246,46 +214,9 @@ function renderSplitResultUI(container: HTMLElement): void {
     saveAllBtn.textContent = t('save_all');
     saveAllBtn.title = t('save_all_title', { n: total });
     saveAllBtn.addEventListener('click', async () => {
-      if (!isDesktop()) {
-        await downloadZip(results, `chimera_all_split.zip`);
-        return;
-      }
-
-      let targetDir = state.defaultSaveDir;
-      if (state.alwaysPromptSave || !targetDir) {
-        const selected = await openDialog({
-          directory: true,
-          multiple: false,
-          defaultPath: state.defaultSaveDir || undefined,
-        });
-        if (!selected || typeof selected !== 'string') return;
-        targetDir = selected;
-      }
-
-      let savedCount = 0;
-      let renamedCount = 0;
-      try {
-        for (const [imageIndex, r] of results.entries()) {
-          for (const cell of r.cells) {
-            const fileName = getCellFilename(
-              r.imageName,
-              r.preset,
-              cell.index,
-              r.format,
-              imageIndex
-            );
-            const sep = targetDir.includes('\\') ? '\\' : '/';
-            const fullPath = targetDir.endsWith(sep) ? `${targetDir}${fileName}` : `${targetDir}${sep}${fileName}`;
-            const actualPath = await writeBlobUnique(cell.blob, fullPath);
-            savedCount++;
-            if (actualPath !== fullPath) renamedCount++;
-          }
-        }
-        alert(t('save_summary', { path: targetDir, saved: savedCount, renamed: renamedCount }));
-      } catch (e) {
-        console.error('Failed to save all', e);
-        alert(t('save_partial', { saved: savedCount }) + ': ' + e);
-      }
+      const totalCells = results.reduce((sum, r) => sum + r.cells.length, 0);
+      if (!confirmLargeSave(totalCells)) return;
+      await downloadZip(results, `chimera_all_split.zip`);
     });
     saveRow.appendChild(saveAllBtn);
   }
@@ -294,51 +225,16 @@ function renderSplitResultUI(container: HTMLElement): void {
   saveCurrentBtn.className = 'download-btn';
   saveCurrentBtn.textContent = t('save_current');
   saveCurrentBtn.title = t('save_current_title', { name: current.imageName });
-  saveCurrentBtn.addEventListener('click', async () => {
-    if (!isDesktop()) {
-      for (const cell of current.cells) {
-        const fileName = getCellFilename(
-          current.imageName,
-          current.preset,
-          cell.index,
-          current.format
-        );
-        downloadBlob(cell.blob, fileName);
-      }
-      return;
-    }
-
-    let targetDir = state.defaultSaveDir;
-    if (state.alwaysPromptSave || !targetDir) {
-      const selected = await openDialog({
-        directory: true,
-        multiple: false,
-        defaultPath: state.defaultSaveDir || undefined,
-      });
-      if (!selected || typeof selected !== 'string') return;
-      targetDir = selected;
-    }
-
-    let savedCount = 0;
-    let renamedCount = 0;
-    try {
-      for (const cell of current.cells) {
-        const fileName = getCellFilename(
-          current.imageName,
-          current.preset,
-          cell.index,
-          current.format
-        );
-        const sep = targetDir.includes('\\') ? '\\' : '/';
-        const fullPath = targetDir.endsWith(sep) ? `${targetDir}${fileName}` : `${targetDir}${sep}${fileName}`;
-        const actualPath = await writeBlobUnique(cell.blob, fullPath);
-        savedCount++;
-        if (actualPath !== fullPath) renamedCount++;
-      }
-      alert(t('save_summary', { path: targetDir, saved: savedCount, renamed: renamedCount }));
-    } catch (e) {
-      console.error('Failed to save current', e);
-      alert(t('save_partial', { saved: savedCount }) + ': ' + e);
+  saveCurrentBtn.addEventListener('click', () => {
+    if (!confirmLargeSave(current.cells.length)) return;
+    for (const cell of current.cells) {
+      const fileName = getCellFilename(
+        current.imageName,
+        { rows: current.rows, cols: current.cols },
+        cell.index,
+        current.format
+      );
+      downloadBlob(cell.blob, fileName);
     }
   });
   saveRow.appendChild(saveCurrentBtn);
@@ -351,15 +247,7 @@ function renderSplitResultUI(container: HTMLElement): void {
 
   const grid = document.createElement('div');
   grid.className = 'split-grid';
-  if (current.preset === 'x3') {
-    grid.classList.add('split-grid-1x3');
-  } else if (current.preset === 'x4') {
-    grid.classList.add('split-grid-1x4');
-  } else if (current.preset === 'grid2') {
-    grid.classList.add('split-grid-2');
-  } else {
-    grid.classList.add('split-grid-3');
-  }
+  grid.style.gridTemplateColumns = `repeat(${current.cols}, minmax(0, 1fr))`;
 
   for (const cell of current.cells) {
     const cellDiv = document.createElement('div');
@@ -371,11 +259,11 @@ function renderSplitResultUI(container: HTMLElement): void {
     cImg.addEventListener('click', () => {
       const fileName = getCellFilename(
         current.imageName,
-        current.preset,
+        { rows: current.rows, cols: current.cols },
         cell.index,
         current.format
       );
-      saveBlobNative(cell.blob, fileName);
+      downloadBlob(cell.blob, fileName);
     });
     cImg.title = `${t('click_download')} (${String(cell.index + 1).padStart(2, '0')})`;
     

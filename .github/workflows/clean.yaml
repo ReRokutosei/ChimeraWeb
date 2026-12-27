@@ -12,15 +12,6 @@ jobs:
       actions: write
       contents: read
     steps:
-      - name: Delete workflow runs for 'Build and Publish Release'
-        uses: Mattraks/delete-workflow-runs@b3018382ca039b53d238908238bd35d1fb14f8ee
-        with:
-          token: ${{ github.token }}
-          repository: ${{ github.repository }}
-          retain_days: 0
-          keep_minimum_runs: 10
-          delete_workflow_pattern: "Build and Publish Release"
-
       - name: Keep recent pages deployment runs
         uses: Mattraks/delete-workflow-runs@b3018382ca039b53d238908238bd35d1fb14f8ee
         with:

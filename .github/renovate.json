@@ -12,11 +12,6 @@
       "labels": ["npm"]
     },
     {
-      "description": "Cargo dependencies",
-      "matchFileNames": ["**/Cargo.toml"],
-      "labels": ["cargo", "rust"]
-    },
-    {
       "description": "GitHub Actions",
       "matchManagers": ["github-actions"],
       "labels": ["github-actions"]
@@ -29,10 +24,9 @@
     },
 
     {
-      "description": "Automerge minor for safe runtime libraries",
+      "description": "Automerge minor for safe tooling libraries",
       "matchUpdateTypes": ["minor"],
       "matchPackagePatterns": [
-        "^@tauri-apps/",
         "^typescript$",
         "^@types/"
       ],

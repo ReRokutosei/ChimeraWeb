@@ -5,7 +5,7 @@ describe('i18n module', () => {
   it('translates known keys', () => {
     expect(t('stitch')).toBeDefined();
     expect(t('cut')).toBeDefined();
-    expect(t('preset_x4')).toBeDefined();
+    expect(t('split_summary', { total: 4, rows: 1, cols: 4 })).toContain('1 × 4');
   });
 
   it('interpolates single and multiple parameters correctly', () => {
@@ -32,16 +32,29 @@ describe('i18n module', () => {
 
   it('ensures placeholder parameters are preserved across all translations', () => {
     const locales: Locale[] = ['zh', 'en', 'ja', 'ko'];
-    const sampleParamKeys = ['save_as', 'cut_max_auto', 'save_all_title', 'save_current_title', 'saved_to'];
+    const sampleParamKeys = [
+      'save_as',
+      'cut_max_auto',
+      'save_all_title',
+      'save_current_title',
+      'split_summary',
+      'split_confirm_save',
+    ];
 
     for (const key of sampleParamKeys) {
       for (const loc of locales) {
         const text = messages[loc][key];
         expect(text).toBeDefined();
         if (key === 'save_as') expect(text).toContain('{fmt}');
-        if (key === 'cut_max_auto' || key === 'save_all_title') expect(text).toContain('{n}');
+        if (key === 'cut_max_auto' || key === 'save_all_title' || key === 'split_confirm_save') {
+          expect(text).toContain('{n}');
+        }
         if (key === 'save_current_title') expect(text).toContain('{name}');
-        if (key === 'saved_to') expect(text).toContain('{path}');
+        if (key === 'split_summary') {
+          expect(text).toContain('{total}');
+          expect(text).toContain('{rows}');
+          expect(text).toContain('{cols}');
+        }
       }
     }
   });
