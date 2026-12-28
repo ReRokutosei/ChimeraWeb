@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { state } from '../src/state';
-import { loadSettings, readBoolean, readEnum, readInteger } from '../src/storage';
+import { loadSettings, readEnum, readInteger } from '../src/storage';
 
 const values = new Map<string, string>();
 
@@ -27,13 +27,6 @@ describe('stored setting validation', () => {
     expect(readInteger('number', 10, 0, 100)).toBe(0);
     values.set('number', '"not a number"');
     expect(readInteger('number', 10, 0, 100)).toBe(10);
-  });
-
-  it('does not coerce non-boolean values', () => {
-    values.set('flag', '"true"');
-    expect(readBoolean('flag', false)).toBe(false);
-    values.set('flag', 'true');
-    expect(readBoolean('flag', false)).toBe(true);
   });
 
   it('loads safe fallbacks for malformed persisted settings', () => {

@@ -227,24 +227,6 @@ input[type="number"]:focus {
   opacity: 0.7;
 }
 
-.add-image-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 8px 16px;
-  margin-top: 12px;
-  border: 1px dashed var(--drop-border);
-  border-radius: var(--radius-sm);
-  color: var(--text-secondary);
-  font-size: 13px;
-  transition: border-color var(--transition), color var(--transition);
-}
-
-.add-image-btn:hover {
-  border-color: var(--primary);
-  color: var(--primary);
-}
-
 /* ─── Mode Section ─── */
 
 /* ─── Params Card ─── */
@@ -672,22 +654,6 @@ input[type="number"]:focus {
   margin-top: 20px;
   width: 100%;
   max-width: 100%;
-}
-
-.split-grid-3 {
-  grid-template-columns: repeat(3, 1fr);
-}
-
-.split-grid-2 {
-  grid-template-columns: repeat(2, 1fr);
-}
-
-.split-grid-1x3 {
-  grid-template-columns: repeat(3, 1fr);
-}
-
-.split-grid-1x4 {
-  grid-template-columns: repeat(4, 1fr);
 }
 
 .split-grid .cell {

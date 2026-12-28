@@ -25,11 +25,6 @@ export function readInteger(key: string, fallback: number, min: number, max: num
   return Math.min(max, Math.max(min, Math.round(value)));
 }
 
-export function readBoolean(key: string, fallback: boolean): boolean {
-  const value = getStored(key);
-  return typeof value === 'boolean' ? value : fallback;
-}
-
 export function readString(key: string, fallback: string): string {
   const value = getStored(key);
   return typeof value === 'string' ? value : fallback;

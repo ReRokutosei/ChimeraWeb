@@ -9,11 +9,6 @@ export const SPLIT_WARNING_TOTAL_SLICES = 20;
 export const SPLIT_DEFAULT_ROWS = 1;
 export const SPLIT_DEFAULT_COLS = 4;
 
-export const DEFAULT_SPLIT_CONFIG: SplitConfig = {
-  rows: SPLIT_DEFAULT_ROWS,
-  cols: SPLIT_DEFAULT_COLS,
-};
-
 export function clampSplitDimension(value: number): number {
   if (!Number.isFinite(value)) return SPLIT_MIN_DIMENSION;
   return Math.min(SPLIT_MAX_DIMENSION, Math.max(SPLIT_MIN_DIMENSION, Math.round(value)));

@@ -67,10 +67,6 @@ export const messages: Record<Locale, Messages> = {
     click_download: '点击任意单元格即可单独下载',
     toggle_theme: '切换主题',
     change_lang: '切换语言',
-    lang_zh: '中文',
-    lang_en: 'English',
-    lang_ja: '日本語',
-    lang_ko: '한국어',
     github: 'GitHub 仓库',
     seamless_preview: 'X 时间线无缝连拼效果',
     download_zip: '下载 ZIP 压缩包',
@@ -180,10 +176,6 @@ export const messages: Record<Locale, Messages> = {
     click_download: 'Click any cell to download',
     toggle_theme: 'Toggle theme',
     change_lang: 'Change language',
-    lang_zh: '中文',
-    lang_en: 'English',
-    lang_ja: '日本語',
-    lang_ko: '한국어',
     github: 'GitHub repository',
     seamless_preview: 'X Timeline Seamless Preview',
     download_zip: 'Download ZIP',
@@ -293,10 +285,6 @@ export const messages: Record<Locale, Messages> = {
     click_download: '各画像をクリックして個別にダウンロードできます',
     toggle_theme: 'テーマ切り替え',
     change_lang: '言語切り替え',
-    lang_zh: '中文',
-    lang_en: 'English',
-    lang_ja: '日本語',
-    lang_ko: '한국어',
     github: 'GitHub リポジトリ',
     seamless_preview: 'X タイムライン無縫表示プレビュー',
     download_zip: 'ZIPでまとめて保存',
@@ -406,10 +394,6 @@ export const messages: Record<Locale, Messages> = {
     click_download: '각 셀을 클릭하여 개별 다운로드할 수 있습니다',
     toggle_theme: '테마 변경',
     change_lang: '언어 변경',
-    lang_zh: '中文',
-    lang_en: 'English',
-    lang_ja: '日本語',
-    lang_ko: '한국어',
     github: 'GitHub 저장소',
     seamless_preview: 'X 타임라인 심리스 미리보기',
     download_zip: 'ZIP으로 일괄 저장',
@@ -492,10 +476,4 @@ export function getLocale(): Locale {
 export function setLocale(next: Locale): void {
   localStorage.setItem('chimera_locale', next);
   location.reload();
-}
-
-export function toggleLocale(): void {
-  const list: Locale[] = ['zh', 'en', 'ja', 'ko'];
-  const next = list[(list.indexOf(locale) + 1) % list.length];
-  setLocale(next);
 }
