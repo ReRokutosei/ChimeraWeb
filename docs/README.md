@@ -7,7 +7,7 @@
 
 **English | [中文](README_CN.md) | [日本語](README_JA.md) | [한국어](README_KO.md)**
 
-A lightweight browser-based image stitching and cutting tool, all processing stays local.
+A lightweight browser-based image stitching, cutting, and mosaic redaction tool, all processing stays local.
 
 </div>
 
@@ -22,6 +22,7 @@ A lightweight browser-based image stitching and cutting tool, all processing sta
 
 - **Stitch**: Combine multiple images vertically or horizontally, with configurable gap, fill color, and overlay mode.
 - **Cut**: Split an image into any `1..20 × 1..20` grid (with quick `2×2`, `3×3`, `1×3`, `1×4` presets, seamless preview for single-row splits, and single export / ZIP batch download).
+- **Mosaic**: Redact and highlight images locally with Pixel Mosaic, StackBlur, Low-Poly (with full-image and reshuffle), unified dual-layer Highlight (dim / blur outside), Solid Fill (with auto border color sampling), target-aware Eraser (redaction / highlight), rectangle move/resize & brush drawing, undo/redo, press-and-hold original comparison, and EXIF-free export.
 - **Scale**: Choose between min-width, no scale, or max-width alignment.
 - **Formats**: Input/output support for JPEG, PNG, and WebP. Adjustable quality for JPEG/WebP.
 - **Drag & drop**: Drop images directly onto the workspace or click to browse.
