@@ -5,30 +5,24 @@
 
 [![FOSSA Status](https://app.fossa.com/api/projects/git%2Bgithub.com%2FReRokutosei%2FChimeraWeb.svg?type=shield)](https://app.fossa.com/projects/git%2Bgithub.com%2FReRokutosei%2FChimeraWeb?ref=badge_shield)
 
-**[English](README.md) | [中文](README_CN.md) | 日本語 | [한국어](README_KO.md)**
+**[English](README.md) | [简体中文](README_CN.md) | 日本語 | [한국어](README_KO.md)**
 
-完全ローカル処理で動作する、軽量なブラウザ向け画像結合・分割・モザイク加工ツール。
+すべての処理をローカルで完結する、軽量なブラウザ向け画像結合、分割、モザイク加工ツールです。
 
 </div>
 
 > [!TIP]
+> GitHub Pages で公開中のオンライン版は [Chimera Web](https://rerokutosei.github.io/ChimeraWeb/) から利用できます。
 >
-> **オンラインプレビュー**（GitHub Pages 提供、完全クライアントサイド）：  
-> https://rerokutosei.github.io/ChimeraWeb/
-> 
-> Android 版はこちら：https://github.com/ReRokutosei/Chimera
+> Android 版は [Chimera](https://github.com/ReRokutosei/Chimera) をご覧ください。
 
 ## 機能
 
-- **結合**：複数の画像を縦方向または横方向に結合。余白ピクセル、背景色、オーバーレイ比率を自由に設定可能
-- **分割**：任意の `1..20 × 1..20` グリッド分割に対応（`2×2`・`3×3`・`1×3`・`1×4` プリセット、1 行分割のシームレスプレビュー、個別ダウンロード・ZIP 一括保存に対応）
-- **モザイク**：モザイク・ぼかし・ローポリ（全体適用・シャッフル対応）・二層統合マスクによるハイライト（背景を暗く / 範囲外をぼかす）・単色塗りつぶし（自動スポイト対応）・消しゴム（加工 / ハイライト別消去）に対応。矩形の移動・リサイズやブラシ描画、元に戻す／やり直す、長押し原画比較、EXIF なし書き出しに対応
-- **リサイズ**：最小幅に揃える、拡大縮小なし、最大幅に揃えるの 3 つのモードに対応
-- **フォーマット**：JPEG、PNG、WebP の入出力に対応（JPEG / WebP の品質調整可能）
-- **ドラッグ＆ドロップ**：画像をワークスペースに直接ドロップ、またはクリックしてファイル選択
-- **ダークモード**：ライト／ダークテーマの切り替えに対応
-- **多言語対応**：中国語、英語、日本語、韓国語をサポート
-- **プライバシー**：完全オフライン・クライアントサイド処理、テレメトリ収集なし
+- **結合**：複数の画像を縦方向または横方向に結合し、余白、背景色、オーバーレイ比率を設定できます。
+- **分割**：1 から 20 までの自由な行列グリッド分割に対応し、クイックプリセット、1 行分割のシームレスプレビュー、個別保存と ZIP 一括ダウンロードを備えています。
+- **モザイク**：ピクセルモザイク、ぼかし、ローポリ、二層統合マスクによるハイライト、自動スポイト付き単色塗りつぶし、加工とハイライトを分けて消せる消しゴムに対応。矩形の移動とリサイズ、ブラシ描画、元に戻す、やり直す、長押し原画比較、EXIF なし書き出しをサポートします。
+- **リサイズと形式**：最小幅揃え、原寸、最大幅揃えを選択可能。JPEG、PNG、WebP の入出力と、JPEG および WebP の品質調整に対応します。
+- **操作性とプライバシー**：ドラッグアンドドロップ読み込み、ライトとダークのテーマ切替、4 言語表示に対応し、テレメトリを一切送信しません。
 
 ## プレビュー
 
@@ -41,35 +35,34 @@
 ## 技術スタック
 
 | レイヤー | 技術 |
-|-------|------|
-| UI | HTML + CSS + TypeScript |
+| --- | --- |
+| UI | HTML, CSS, TypeScript |
 | ビルド | Vite |
-| 画像処理 | Canvas API + `createImageBitmap` + `OffscreenCanvas` |
-| ストレージ | localStorage（設定保存） |
+| 画像処理 | Canvas API, `createImageBitmap`, `OffscreenCanvas` |
+| ストレージ | localStorage |
 
-## 動作要件
+## 動作環境
 
-- **Chrome**：バージョン 147 以降（他のブラウザは未検証）
+Chrome 147 以降で動作確認済みです。他のブラウザは各自でお試しください。
 
-## クイックスタート
+## ビルド
 
 ```bash
 npm install
-npm run dev        # → http://localhost:19234
+npm run dev
+npm run build
 ```
 
-### プロダクションビルド
+## ライセンスとクレジット
 
-```bash
-npm run build      # → dist/
-```
+- [プライバシーポリシー](./PrivacyPolicy_EN.md)
+- [免責事項](./Disclaimer_EN.md)
+- [GNU General Public License v3.0](../LICENSE)
 
-## 法的情報とプライバシー
+アプリアイコンは [Freepik](https://www.freepik.com/icon/animal_13228011) によってデザインされています。
 
-- **プライバシーポリシー**：本アプリはネットワーク権限を要求せず、ユーザー情報を一切収集しません。すべての処理はローカルで完結します。詳細は [プライバシーポリシー](./PrivacyPolicy_CN.md) をご覧ください。
-- **免責事項**：本アプリは現状有姿で提供され、いかなる保証も行いません。詳細は [免責事項](./Disclaimer_CN.md) をご覧ください。
-- **ライセンス**：本プロジェクトは GNU General Public License v3.0（GPLv3）の下で公開されています。詳細は [LICENSE](../LICENSE) をご覧ください。
-
-## クレジット
-
-アプリのアイコンは [Freepik](https://www.freepik.com/icon/animal_13228011) によってデザインされました。
+<p align="center">
+  <a href="https://app.fossa.com/projects/git%2Bgithub.com%2FReRokutosei%2FChimeraWeb?ref=badge_large">
+    <img src="https://app.fossa.com/api/projects/git%2Bgithub.com%2FReRokutosei%2FChimeraWeb.svg?type=large" alt="FOSSA Status" />
+  </a>
+</p>

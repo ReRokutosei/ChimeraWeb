@@ -5,30 +5,24 @@
 
 [![FOSSA Status](https://app.fossa.com/api/projects/git%2Bgithub.com%2FReRokutosei%2FChimeraWeb.svg?type=shield)](https://app.fossa.com/projects/git%2Bgithub.com%2FReRokutosei%2FChimeraWeb?ref=badge_shield)
 
-**[English](README.md) | [中文](README_CN.md) | [日本語](README_JA.md) | 한국어**
+**[English](README.md) | [简体中文](README_CN.md) | [日本語](README_JA.md) | 한국어**
 
-모든 처리가 로컬 기기에서 안전하게 완료되는 가볍고 빠른 브라우저 이미지 병합·분할·모자이크 도구.
+모든 처리를 브라우저 로컬 환경에서 완료하는 가벼운 이미지 병합, 분할, 모자이크 도구입니다.
 
 </div>
 
 > [!TIP]
+> GitHub Pages에서 클라이언트 전용으로 동작하는 온라인 버전은 [Chimera Web](https://rerokutosei.github.io/ChimeraWeb/)에서 바로 사용할 수 있습니다.
 >
-> **온라인 체험** (GitHub Pages 제공, 완전한 클라이언트 사이드):  
-> https://rerokutosei.github.io/ChimeraWeb/
-> 
-> Android 버전은 여기를 방문하세요: https://github.com/ReRokutosei/Chimera
+> Android 버전은 [Chimera](https://github.com/ReRokutosei/Chimera)에서 확인하세요.
 
-## 주요 기능
+## 기능
 
-- **병합 (Stitch)**: 여러 이미지를 세로 또는 가로로 합성, 간격(px), 채우기 색상 및 오버레이 비율 설정 지원
-- **분할 (Cut)**: 임의의 `1..20 × 1..20` 그리드 자유 분할 (`2×2`, `3×3`, `1×3`, `1×4` 빠른 프리셋, 1행 분할 심리스 미리보기, 개별 다운로드 및 ZIP 일괄 저장 지원)
-- **모자이크 (Mosaic)**: 픽셀 모자이크, 블러, 로우 폴리(전체 적용·재배치), 이중 레이어 통합 마스크 하이라이트(배경 어둡게 / 외곽 블러), 단색 채우기(자동 색상 추출), 지우개(모자이크 / 하이라이트 분리 지우기) 지원. 사각형 이동·크기 조절과 브러시 그리기, 실행 취소/다시 실행, 원본 길게 눌러 비교 및 EXIF 없는 내보내기 지원
-- **크기 조정**: 최소 너비 맞춤, 크기 유지, 최대 너비 맞춤의 3가지 스케일 모드 지원
-- **포맷**: JPEG, PNG, WebP 입력/출력 지원 (JPEG/WebP 압축 품질 조절 가능)
-- **드래그 앤 드롭**: 이미지를 작업 영역에 바로 끌어다 놓거나 클릭하여 파일 선택
-- **다크 모드**: 라이트/다크 테마 원클릭 전환
-- **다국어 지원**: 한국어, 영어, 중국어, 일본어 인터페이스 지원
-- **개인정보 보호**: 완전한 오프라인 클라이언트 사이드 처리, 텔레메트리 미수집
+- **병합**: 여러 이미지를 세로 또는 가로로 합성하며 간격, 채우기 색상, 오버레이 모드를 설정할 수 있습니다.
+- **분할**: 1부터 20까지 자유로운 행렬 그리드 분할을 지원하며 빠른 프리셋, 1행 심리스 미리보기, 개별 내보내기 및 ZIP 일괄 다운로드를 제공합니다.
+- **모자이크**: 픽셀 모자이크, 가우시안 블러, 로우 폴리, 이중 레이어 통합 마스크 하이라이트, 자동 색상 추출 단색 채우기, 모자이크와 하이라이트를 분리해 지우는 지우개를 지원합니다. 사각형 이동 및 크기 조절, 브러시 그리기, 실행 취소, 다시 실행, 길게 눌러 원본 비교, EXIF 없는 내보내기 기능을 포함합니다.
+- **크기 조정 및 포맷**: 최소 너비 맞춤, 원본 크기, 최대 너비 맞춤을 선택할 수 있으며 JPEG, PNG, WebP 입출력과 JPEG 및 WebP 품질 조절을 지원합니다.
+- **사용성 및 개인정보**: 드래그 앤 드롭 가져오기, 라이트 및 다크 테마, 4개 언어 인터페이스를 제공하며 텔레메트리를 수집하지 않습니다.
 
 ## 미리보기
 
@@ -40,36 +34,35 @@
 
 ## 기술 스택
 
-| 레이어 | 기술 |
-|-------|------|
-| UI | HTML + CSS + TypeScript |
+| 계층 | 기술 |
+| --- | --- |
+| UI | HTML, CSS, TypeScript |
 | 빌드 | Vite |
-| 이미지 처리 | Canvas API + `createImageBitmap` + `OffscreenCanvas` |
-| 저장소 | localStorage (설정 저장) |
+| 이미지 처리 | Canvas API, `createImageBitmap`, `OffscreenCanvas` |
+| 저장소 | localStorage |
 
-## 사용 환경
+## 지원 브라우저
 
-- **Chrome**: 버전 147 이상 (기타 브라우저는 테스트되지 않음)
+Chrome 147 이상을 권장하며 기타 브라우저는 별도로 테스트하지 않았습니다.
 
-## 빠른 시작
+## 빌드
 
 ```bash
 npm install
-npm run dev        # → http://localhost:19234
+npm run dev
+npm run build
 ```
 
-### 프로덕션 빌드
+## 라이선스 및 출처
 
-```bash
-npm run build      # → dist/
-```
+- [개인정보 처리방침](./PrivacyPolicy_EN.md)
+- [면책 조항](./Disclaimer_EN.md)
+- [GNU General Public License v3.0](../LICENSE)
 
-## 법적 고지 및 개인정보 보호
+앱 아이콘은 [Freepik](https://www.freepik.com/icon/animal_13228011)에서 디자인했습니다.
 
-- **개인정보 처리방침**: 본 앱은 네트워크 권한을 요청하지 않으며 어떠한 사용자 정보도 수집하지 않습니다. 모든 작업은 로컬에서 수행됩니다. 자세한 내용은 [개인정보 처리방침](./PrivacyPolicy_CN.md)을 참조하세요.
-- **면책 조항**: 본 앱은 어떠한 보증 없이 "있는 그대로" 제공됩니다. 자세한 내용은 [면책 조항](./Disclaimer_CN.md)을 참조하세요.
-- **라이선스**: 본 프로젝트는 GNU General Public License v3.0 (GPLv3)에 따라 배포됩니다. 자세한 내용은 [LICENSE](../LICENSE)를 참조하세요.
-
-## 감사의 말
-
-앱 아이콘은 [Freepik](https://www.freepik.com/icon/animal_13228011)에 의해 디자인되었습니다.
+<p align="center">
+  <a href="https://app.fossa.com/projects/git%2Bgithub.com%2FReRokutosei%2FChimeraWeb?ref=badge_large">
+    <img src="https://app.fossa.com/api/projects/git%2Bgithub.com%2FReRokutosei%2FChimeraWeb.svg?type=large" alt="FOSSA Status" />
+  </a>
+</p>

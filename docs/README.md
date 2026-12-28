@@ -5,74 +5,64 @@
 
 [![FOSSA Status](https://app.fossa.com/api/projects/git%2Bgithub.com%2FReRokutosei%2FChimeraWeb.svg?type=shield)](https://app.fossa.com/projects/git%2Bgithub.com%2FReRokutosei%2FChimeraWeb?ref=badge_shield)
 
-**English | [中文](README_CN.md) | [日本語](README_JA.md) | [한국어](README_KO.md)**
+**English | [简体中文](README_CN.md) | [日本語](README_JA.md) | [한국어](README_KO.md)**
 
-A lightweight browser-based image stitching, cutting, and mosaic redaction tool, all processing stays local.
+Lightweight browser-based image stitching, splitting, and redaction tool running entirely locally.
 
 </div>
 
 > [!TIP]
-> 
-> **Try it online** (hosted by GitHub Pages, client-side only):  
-> https://rerokutosei.github.io/ChimeraWeb/
-> 
-> For the Android version, visit https://github.com/ReRokutosei/Chimera
+> Try the pure client-side app online on [GitHub Pages](https://rerokutosei.github.io/ChimeraWeb/).
+>
+> For Android, visit [Chimera](https://github.com/ReRokutosei/Chimera).
 
 ## Features
 
-- **Stitch**: Combine multiple images vertically or horizontally, with configurable gap, fill color, and overlay mode.
-- **Cut**: Split an image into any `1..20 × 1..20` grid (with quick `2×2`, `3×3`, `1×3`, `1×4` presets, seamless preview for single-row splits, and single export / ZIP batch download).
-- **Mosaic**: Redact and highlight images locally with Pixel Mosaic, StackBlur, Low-Poly (with full-image and reshuffle), unified dual-layer Highlight (dim / blur outside), Solid Fill (with auto border color sampling), target-aware Eraser (redaction / highlight), rectangle move/resize & brush drawing, undo/redo, press-and-hold original comparison, and EXIF-free export.
-- **Scale**: Choose between min-width, no scale, or max-width alignment.
-- **Formats**: Input/output support for JPEG, PNG, and WebP. Adjustable quality for JPEG/WebP.
-- **Drag & drop**: Drop images directly onto the workspace or click to browse.
-- **Dark mode**: Built-in light/dark theme toggle.
-- **i18n**: English, Chinese, Japanese, and Korean interface.
-- **Privacy**: Fully client-side processing, no telemetry.
+- **Stitch**: Combine multiple images vertically or horizontally with custom spacing, fill color, and overlay mode.
+- **Split**: Freeform grid splitting from 1 to 20 rows and columns with quick presets, seamless single-row preview, single export, and ZIP batch download.
+- **Mosaic**: Pixel mosaic, Gaussian blur, low-poly triangulation, dual-layer highlight masking, solid fill with automatic border sampling, and dual-target eraser, plus rectangle resize, brush drawing, undo, redo, press-and-hold original comparison, and EXIF-free export.
+- **Scale and Formats**: Minimum-alignment, original, and maximum-alignment scaling; JPEG, PNG, and WebP input and output with adjustable quality for JPEG and WebP.
+- **Interface and Privacy**: Drag-and-drop import, light and dark themes, English, Chinese, Japanese, and Korean locales, and fully local processing with zero telemetry.
 
-## Preview
+## UI Preview
 
 <div align="center">
   <img src="./images/stitch_en.webp" alt="Stitch" width="80%">
   <br>
-  <img src="./images/cut_en.webp" alt="Cut" width="80%">
+  <img src="./images/cut_en.webp" alt="Split" width="80%">
 </div>
 
 ## Tech Stack
 
-| Layer | Tech |
-|-------|------|
-| UI | HTML + CSS + TypeScript |
+| Layer | Technology |
+| --- | --- |
+| UI | HTML, CSS, TypeScript |
 | Build | Vite |
-| Image processing | Canvas API + `createImageBitmap` + `OffscreenCanvas` |
-| Storage | localStorage (settings) |
+| Image Processing | Canvas API, `createImageBitmap`, `OffscreenCanvas` |
+| Storage | localStorage |
 
-## Requirements
+## Browser Support
 
-- **Chrome** Version 147 or higher. Other browsers not tested.
+Tested on Chrome 147 and later. Other browsers are untested.
 
-## Getting Started
+## Building from Source
 
 ```bash
 npm install
-npm run dev        # → http://localhost:19234
+npm run dev
+npm run build
 ```
 
-### Build for production
+## License and Attributions
 
-```bash
-npm run build      # → dist/
-```
+- [Privacy Policy](./PrivacyPolicy_EN.md)
+- [Disclaimer](./Disclaimer_EN.md)
+- [GNU General Public License v3.0](../LICENSE)
 
-## Legal & Privacy
+Application icon designed by [Freepik](https://www.freepik.com/icon/animal_13228011).
 
-- **Privacy Policy**: No network permissions requested; zero data collection. All processing remains local. See [Privacy Policy](./PrivacyPolicy_EN.md).
-- **Disclaimer**: Provided "as is" without warranty. See [Disclaimer](./Disclaimer_EN.md).
-- **License**: Licensed under the GNU General Public License v3.0 (GPLv3). See [LICENSE](../LICENSE).
-
-## Acknowledgments
-
-App icon designed by [Freepik](https://www.freepik.com/icon/animal_13228011).
-
-## License
-[![FOSSA Status](https://app.fossa.com/api/projects/git%2Bgithub.com%2FReRokutosei%2FChimeraWeb.svg?type=large)](https://app.fossa.com/projects/git%2Bgithub.com%2FReRokutosei%2FChimeraWeb?ref=badge_large)
+<p align="center">
+  <a href="https://app.fossa.com/projects/git%2Bgithub.com%2FReRokutosei%2FChimeraWeb?ref=badge_large">
+    <img src="https://app.fossa.com/api/projects/git%2Bgithub.com%2FReRokutosei%2FChimeraWeb.svg?type=large" alt="FOSSA Status" />
+  </a>
+</p>
