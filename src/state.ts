@@ -8,6 +8,8 @@ export interface ImageInfo {
   height: number;
 }
 
+export type AppMode = 'stitch' | 'cut' | 'mosaic';
+
 export type OutputFormat = 'png' | 'jpeg' | 'webp';
 
 export interface SplitCell {
@@ -29,9 +31,17 @@ class AppState {
   private _listeners = new Map<string, Set<Listener>>();
 
   view: 'main' | 'result' = 'main';
-  isCutMode = false;
+  mode: AppMode = 'stitch';
   cutRows = SPLIT_DEFAULT_ROWS;
   cutCols = SPLIT_DEFAULT_COLS;
+
+  get isCutMode(): boolean {
+    return this.mode === 'cut';
+  }
+
+  set isCutMode(v: boolean) {
+    this.mode = v ? 'cut' : 'stitch';
+  }
   images: ImageInfo[] = [];
   currentImageIndex = 0;
 

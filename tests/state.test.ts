@@ -30,4 +30,22 @@ describe('AppState', () => {
     expect(state.cutRows).toBe(2);
     expect(state.cutCols).toBe(5);
   });
+
+  it('supports stitch/cut/mosaic modes with isCutMode compatibility', () => {
+    state.mode = 'stitch';
+    expect(state.mode).toBe('stitch');
+    expect(state.isCutMode).toBe(false);
+
+    state.isCutMode = true;
+    expect(state.mode).toBe('cut');
+    expect(state.isCutMode).toBe(true);
+
+    state.mode = 'mosaic';
+    expect(state.mode).toBe('mosaic');
+    expect(state.isCutMode).toBe(false);
+
+    state.isCutMode = false;
+    expect(state.mode).toBe('stitch');
+    expect(state.isCutMode).toBe(false);
+  });
 });

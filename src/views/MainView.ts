@@ -1,4 +1,4 @@
-import { state, type SplitImageResult } from '../state';
+import { state, type AppMode, type SplitImageResult } from '../state';
 import {
   loadSettings, saveStitchMode, saveWidthScale, saveOverlayMode,
   saveOverlayArea, saveImageSpacing, saveSpacingColor,
@@ -22,8 +22,24 @@ import {
 } from '../split-config';
 import { t, getLocale, setLocale, type Locale } from '../i18n';
 import { getEncodingOptions } from '../output';
+import {
+  MosaicWorkspace,
+  createMosaicSession,
+  type MosaicSession,
+} from './MosaicWorkspace';
 
 const CIRCLE_COLORS = ['#FF6496', '#FABE00', '#E60046', '#006EBE'];
+
+let _topBarDocClickHandler: (() => void) | null = null;
+let _activeMosaicWorkspace: MosaicWorkspace | null = null;
+const _mosaicSession: MosaicSession = createMosaicSession();
+
+function destroyActiveMosaicWorkspace(): void {
+  if (_activeMosaicWorkspace) {
+    _activeMosaicWorkspace.destroy();
+    _activeMosaicWorkspace = null;
+  }
+}
 
 function renderTopBar(): HTMLElement {
   const bar = document.createElement('div');
@@ -82,8 +98,6 @@ function renderTopBar(): HTMLElement {
     popover.classList.add('hidden');
   });
 
-  document.addEventListener('click', () => langPopover.classList.add('hidden'));
-
   langContainer.appendChild(langBtn);
   langContainer.appendChild(langPopover);
   actions.appendChild(langContainer);
@@ -122,6 +136,7 @@ function renderTopBar(): HTMLElement {
   themeBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     popover.classList.toggle('hidden');
+    langPopover.classList.add('hidden');
     highlightActive();
   });
 
@@ -134,7 +149,14 @@ function renderTopBar(): HTMLElement {
     });
   });
 
-  document.addEventListener('click', () => popover.classList.add('hidden'));
+  if (_topBarDocClickHandler) {
+    document.removeEventListener('click', _topBarDocClickHandler);
+  }
+  _topBarDocClickHandler = () => {
+    langPopover.classList.add('hidden');
+    popover.classList.add('hidden');
+  };
+  document.addEventListener('click', _topBarDocClickHandler);
 
   themeContainer.appendChild(themeBtn);
   themeContainer.appendChild(popover);
@@ -211,9 +233,13 @@ function renderModeSection(): HTMLElement {
   row.className = 'param-row';
 
   const modeCtrl = renderSegmentedControl(
-    [{ label: t('stitch'), value: 'stitch' }, { label: t('cut'), value: 'cut' }],
-    state.isCutMode ? 'cut' : 'stitch',
-    val => { state.isCutMode = val === 'cut'; state.notify('mode'); }
+    [
+      { label: t('stitch'), value: 'stitch' },
+      { label: t('cut'), value: 'cut' },
+      { label: t('mosaic'), value: 'mosaic' },
+    ],
+    state.mode,
+    val => { state.mode = val as AppMode; state.notify('mode'); }
   );
   row.appendChild(modeCtrl);
 
@@ -614,7 +640,7 @@ function renderOutputEstimate(): HTMLElement {
       overlayRatio: state.overlayArea,
       widthScale: state.widthScale
     });
-    card.classList.toggle('hidden', state.isCutMode || estimate === null);
+    card.classList.toggle('hidden', state.mode !== 'stitch' || estimate === null);
     if (estimate) {
       const risky = isHighMemoryRisk(estimate.width, estimate.height);
       const dimsText = `${estimate.width.toLocaleString()} × ${estimate.height.toLocaleString()} · ${t('total_pixels', { pixels: estimate.pixels.toLocaleString() })}`;
@@ -716,6 +742,7 @@ function installSystemThemeListener(): void {
 
 export function renderMainView(container: HTMLElement): void {
   try {
+    destroyActiveMosaicWorkspace();
     state.cleanup();
     container.innerHTML = '';
     loadSettings();
@@ -725,11 +752,11 @@ export function renderMainView(container: HTMLElement): void {
     // Top bar
     container.appendChild(renderTopBar());
 
-    // Main content: 60/40 split
+    // Main content: 55/45 split (or wide canvas + 340px sidebar in mosaic mode)
     const mainContent = document.createElement('div');
     mainContent.className = 'main-content';
 
-    // ─── Left Panel (60%) ───
+    // ─── Left Panel ───
     const leftPanel = document.createElement('div');
     leftPanel.className = 'left-panel';
 
@@ -744,7 +771,12 @@ export function renderMainView(container: HTMLElement): void {
     stripContainer.style.display = 'none';
     leftPanel.appendChild(stripContainer);
 
-    // ─── Right Panel (40%) ───
+    const mosaicLeftSlot = document.createElement('div');
+    mosaicLeftSlot.id = 'mosaic-left-slot';
+    mosaicLeftSlot.className = 'mosaic-left-slot hidden';
+    leftPanel.appendChild(mosaicLeftSlot);
+
+    // ─── Right Panel ───
     const rightPanel = document.createElement('div');
     rightPanel.className = 'right-panel';
 
@@ -755,18 +787,23 @@ export function renderMainView(container: HTMLElement): void {
 
     const stitchParams = renderStitchParams();
     stitchParams.id = 'stitch-params';
-    stitchParams.classList.toggle('hidden', state.isCutMode);
-    state.on('mode', () => stitchParams.classList.toggle('hidden', state.isCutMode));
     paramsScroll.appendChild(stitchParams);
 
     const cutParams = renderCutParams();
     cutParams.id = 'cut-params';
-    cutParams.classList.toggle('hidden', !state.isCutMode);
-    state.on('mode', () => cutParams.classList.toggle('hidden', !state.isCutMode));
     paramsScroll.appendChild(cutParams);
 
-    paramsScroll.appendChild(renderOutputParams());
-    paramsScroll.appendChild(renderOutputEstimate());
+    const outputParams = renderOutputParams();
+    paramsScroll.appendChild(outputParams);
+
+    const outputEstimate = renderOutputEstimate();
+    paramsScroll.appendChild(outputEstimate);
+
+    const mosaicRightSlot = document.createElement('div');
+    mosaicRightSlot.id = 'mosaic-right-slot';
+    mosaicRightSlot.className = 'mosaic-right-slot hidden';
+    paramsScroll.appendChild(mosaicRightSlot);
+
     rightPanel.appendChild(paramsScroll);
 
     mainContent.appendChild(leftPanel);
@@ -855,6 +892,35 @@ export function renderMainView(container: HTMLElement): void {
     mainContent.appendChild(actionBar);
     container.appendChild(mainContent);
 
+    function syncModeLayout(): void {
+      const isMosaic = state.mode === 'mosaic';
+      container.classList.toggle('is-mosaic-mode', isMosaic);
+      dropContainer.classList.toggle('hidden', isMosaic);
+      stripContainer.classList.toggle('hidden', isMosaic);
+      stitchParams.classList.toggle('hidden', state.mode !== 'stitch');
+      cutParams.classList.toggle('hidden', state.mode !== 'cut');
+      outputParams.classList.toggle('hidden', isMosaic);
+      actionBar.classList.toggle('hidden', isMosaic);
+
+      if (isMosaic) {
+        mosaicLeftSlot.classList.remove('hidden');
+        mosaicRightSlot.classList.remove('hidden');
+        if (!_activeMosaicWorkspace) {
+          _activeMosaicWorkspace = new MosaicWorkspace(_mosaicSession);
+          mosaicLeftSlot.innerHTML = '';
+          mosaicRightSlot.innerHTML = '';
+          mosaicLeftSlot.appendChild(_activeMosaicWorkspace.leftEl);
+          mosaicRightSlot.appendChild(_activeMosaicWorkspace.rightEl);
+        }
+      } else {
+        destroyActiveMosaicWorkspace();
+        mosaicLeftSlot.innerHTML = '';
+        mosaicRightSlot.innerHTML = '';
+        mosaicLeftSlot.classList.add('hidden');
+        mosaicRightSlot.classList.add('hidden');
+      }
+    }
+
     function updateUI(): void {
       dropContainer.innerHTML = '';
       const hasImages = state.images.length > 0;
@@ -870,6 +936,7 @@ export function renderMainView(container: HTMLElement): void {
       }
     }
 
+    state.on('mode', syncModeLayout);
     state.on('images', updateUI);
     state.on('currentImage', () => {
       stripContainer.querySelectorAll('.thumb').forEach(el => {
@@ -879,6 +946,7 @@ export function renderMainView(container: HTMLElement): void {
     });
 
     updateUI();
+    syncModeLayout();
   } catch (e) {
     console.error('[MainView] ERROR:', e);
   }

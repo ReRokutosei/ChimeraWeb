@@ -1095,3 +1095,551 @@ input[type="number"]:focus {
   line-height: 1.2;
   pointer-events: none;
 }
+
+/* ─── Mosaic Mode Workspace ─── */
+
+#app.is-mosaic-mode {
+  max-width: 1180px;
+}
+
+#app.is-mosaic-mode .main-content {
+  grid-template-columns: minmax(0, 1fr) 340px;
+  grid-template-rows: minmax(0, 1fr);
+  align-content: stretch;
+  padding-bottom: 16px;
+}
+
+#app.is-mosaic-mode .left-panel,
+#app.is-mosaic-mode .right-panel {
+  height: 100%;
+  min-height: 0;
+}
+
+.mosaic-left-slot {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.mosaic-left-root {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.mosaic-right-slot {
+  display: flex;
+  flex-direction: column;
+}
+
+.mosaic-right-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding-bottom: 8px;
+}
+
+.mosaic-drop-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 420px;
+}
+
+.mosaic-drop-zone {
+  flex: 1;
+  margin-top: 0;
+  min-height: 360px;
+}
+
+.mosaic-import-btn {
+  width: 100%;
+  padding: 11px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-secondary);
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: border-color var(--transition), background var(--transition);
+}
+
+.mosaic-import-btn:hover {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--bg-secondary) 85%, var(--primary) 15%);
+}
+
+/* ─── Mosaic Editor Shell & Floating Toolbar ─── */
+
+.mosaic-editor-shell {
+  flex: 1;
+  min-height: 460px;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-secondary);
+  overflow: hidden;
+}
+
+.mosaic-toolbar {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 6px;
+  max-width: calc(100% - 24px);
+  overflow-x: auto;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  box-shadow: 0 4px 16px var(--shadow);
+  user-select: none;
+}
+
+.mosaic-toolbar-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text);
+  white-space: nowrap;
+  transition: background var(--transition), color var(--transition), opacity var(--transition);
+}
+
+.mosaic-toolbar-btn:hover:not(:disabled) {
+  background: var(--bg-tertiary);
+}
+
+.mosaic-toolbar-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.mosaic-toolbar-btn.active {
+  background: var(--primary);
+  color: var(--primary-text);
+}
+
+.mosaic-toolbar-btn.is-danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+  color: var(--danger);
+}
+
+.mosaic-toolbar-divider {
+  width: 1px;
+  height: 16px;
+  background: var(--border);
+  margin: 0 3px;
+  flex-shrink: 0;
+}
+
+.mosaic-zoom-text {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  min-width: 34px;
+  text-align: center;
+}
+
+/* ─── Mosaic Canvas Stage & Checkerboard ─── */
+
+.mosaic-canvas-stage {
+  flex: 1;
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  background-color: var(--bg-secondary);
+  background-image:
+    linear-gradient(45deg, color-mix(in srgb, var(--border) 35%, transparent) 25%, transparent 25%),
+    linear-gradient(-45deg, color-mix(in srgb, var(--border) 35%, transparent) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, color-mix(in srgb, var(--border) 35%, transparent) 75%),
+    linear-gradient(-45deg, transparent 75%, color-mix(in srgb, var(--border) 35%, transparent) 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+}
+
+.mosaic-canvas-stage.dragover::after {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border: 2px dashed var(--primary);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
+  pointer-events: none;
+  z-index: 12;
+}
+
+.mosaic-canvas-viewport {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+}
+
+.mosaic-display-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.mosaic-original-badge {
+  position: absolute;
+  top: 56px;
+  left: 14px;
+  z-index: 8;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.72);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+.mosaic-status-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  font-size: 11px;
+  color: var(--text-secondary);
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+}
+
+.mosaic-status-info {
+  font-weight: 500;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.mosaic-status-hint {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ─── Mosaic Right Controls ─── */
+
+.mosaic-card {
+  gap: 12px;
+}
+
+.mosaic-section-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.mosaic-tool-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.mosaic-tool-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 9px 6px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: var(--bg);
+  color: var(--text-secondary);
+  transition: background var(--transition), color var(--transition), border-color var(--transition), box-shadow var(--transition);
+}
+
+.mosaic-tool-btn:hover {
+  color: var(--text);
+  border-color: var(--border);
+}
+
+.mosaic-tool-btn.active {
+  background: color-mix(in srgb, var(--primary) 12%, var(--bg));
+  border-color: var(--primary);
+  color: var(--primary);
+  box-shadow: 0 1px 4px var(--shadow);
+}
+
+.mosaic-tool-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+}
+
+.mosaic-tool-label {
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.mosaic-row-between {
+  justify-content: space-between;
+}
+
+.mosaic-sub-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mosaic-slider-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mosaic-slider-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mosaic-slider-value {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.mosaic-btn-row {
+  display: flex;
+  gap: 8px;
+}
+
+.mosaic-secondary-btn {
+  flex: 1;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+  text-align: center;
+  transition: border-color var(--transition), color var(--transition), background var(--transition);
+}
+
+.mosaic-secondary-btn:hover:not(:disabled) {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.mosaic-secondary-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.mosaic-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.mosaic-checkbox {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.mosaic-color-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mosaic-color-control .color-picker-wrapper input[type="color"] {
+  width: 24px;
+  height: 24px;
+}
+
+.mosaic-color-hex {
+  font-size: 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--text-secondary);
+}
+
+.mosaic-hint-text {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.mosaic-selected-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid color-mix(in srgb, var(--primary) 35%, transparent);
+  background: color-mix(in srgb, var(--primary) 8%, var(--bg));
+}
+
+.mosaic-selected-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.mosaic-delete-btn {
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: var(--danger);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 500;
+  transition: opacity var(--transition);
+}
+
+.mosaic-delete-btn:hover {
+  opacity: 0.9;
+}
+
+.mosaic-quality-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mosaic-export-btn {
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  background: var(--primary);
+  color: var(--primary-text);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  transition: background var(--transition);
+}
+
+.mosaic-export-btn:hover:not(:disabled) {
+  background: var(--primary-hover);
+}
+
+.mosaic-export-btn:disabled,
+.mosaic-export-btn.disabled {
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  cursor: not-allowed;
+}
+
+/* ─── Mosaic Mobile Responsive ─── */
+
+@media (max-width: 768px) {
+  #app.is-mosaic-mode {
+    max-width: 100%;
+  }
+
+  #app.is-mosaic-mode .main-content {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-top: 8px;
+    padding-bottom: 20px;
+  }
+
+  #app.is-mosaic-mode .right-panel,
+  #app.is-mosaic-mode .params-scroll,
+  #app.is-mosaic-mode .mosaic-right-slot {
+    display: contents;
+  }
+
+  #app.is-mosaic-mode .mode-section {
+    order: 1;
+    margin-top: 4px;
+  }
+
+  #app.is-mosaic-mode .left-panel {
+    order: 2;
+    height: auto;
+  }
+
+  #app.is-mosaic-mode .mosaic-right-panel {
+    order: 3;
+  }
+
+  .mosaic-drop-wrap {
+    min-height: 180px;
+  }
+
+  .mosaic-drop-zone {
+    min-height: 140px;
+    flex-direction: column;
+    padding: 20px 16px;
+    border: 2px dashed var(--drop-border);
+    background: var(--drop-bg);
+    color: var(--text);
+  }
+
+  .mosaic-drop-zone .icon {
+    width: 32px;
+    height: 32px;
+    color: var(--text-secondary);
+  }
+
+  .mosaic-drop-zone .hint-mobile {
+    color: var(--text-secondary);
+  }
+
+  .mosaic-editor-shell {
+    min-height: 340px;
+    height: 56vh;
+  }
+
+  .mosaic-toolbar {
+    top: 8px;
+    padding: 3px 5px;
+  }
+
+  .mosaic-toolbar-btn {
+    height: 28px;
+    padding: 0 7px;
+    font-size: 11px;
+  }
+
+  .mosaic-status-hint {
+    display: none;
+  }
+}
